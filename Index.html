@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Assassino × Xerife NFC</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #1a1d24;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #ef4444;
+      --sheriff: #eab308;
+      --innocent: #22c55e;
+      --border: #2e333f;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 22px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+
+    p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+
+    .field {
+      text-align: left;
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      background: #12141a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: #64748b;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: #f8fafc;
+      color: #0f1115;
+    }
+
+    .btn-secondary {
+      background: #272b36;
+      color: var(--text);
+      margin-top: 10px;
+    }
+
+    .room-box {
+      background: #12141a;
+      border: 1px dashed #475569;
+      border-radius: 14px;
+      padding: 16px;
+      margin: 16px 0;
+    }
+
+    .room-code {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: #38bdf8;
+      margin: 4px 0;
+    }
+
+    /* Tela de Revelação */
+    .role-card {
+      border-radius: 16px;
+      padding: 32px 16px;
+      margin: 16px 0;
+      border: 2px solid var(--border);
+      background: #12141a;
+      transition: all 0.25s ease;
+    }
+
+    .role-card.hidden-role {
+      background: #161922;
+      border-style: dashed;
+    }
+
+    .role-icon {
+      font-size: 56px;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .role-title {
+      font-size: 28px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .role-desc {
+      font-size: 14px;
+      color: var(--text);
+      opacity: 0.9;
+      margin-bottom: 0;
+    }
+
+    .role-assassin {
+      border-color: var(--accent);
+      background: rgba(239, 68, 68, 0.12);
+    }
+    .role-assassin .role-title { color: var(--accent); }
+
+    .role-sheriff {
+      border-color: var(--sheriff);
+      background: rgba(234, 179, 8, 0.12);
+    }
+    .role-sheriff .role-title { color: var(--sheriff); }
+
+    .role-innocent {
+      border-color: var(--innocent);
+      background: rgba(34, 197, 94, 0.12);
+    }
+    .role-innocent .role-title { color: var(--innocent); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- TELA 1: CRIAR SALA (Quando abre o site sem NFC ou quer iniciar partida) -->
+    <div id="view-host">
+      <span class="badge">Jogo de Mesa NFC</span>
+      <h1>Assassino × Xerife</h1>
+      <p>Configure a partida abaixo, compartilhe o código da sala e peça para cada jogador encostar o celular na sua ficha.</p>
+
+      <div class="field">
+        <label for="player-count">Quantidade de Jogadores (Fichas 1 a N)</label>
+        <select id="player-count">
+          <option value="4">4 Jogadores (Fichas 1 a 4)</option>
+          <option value="5">5 Jogadores (Fichas 1 a 5)</option>
+          <option value="6" selected>6 Jogadores (Fichas 1 a 6)</option>
+          <option value="7">7 Jogadores (Fichas 1 a 7)</option>
+          <option value="8">8 Jogadores (Fichas 1 a 8)</option>
+          <option value="9">9 Jogadores (Fichas 1 a 9)</option>
+          <option value="10">10 Jogadores (Fichas 1 a 10)</option>
+        </select>
+      </div>
+
+      <button class="btn-primary" onclick="createRoom()">Gerar Nova Rodada</button>
+
+      <div id="room-result" class="hidden">
+        <div class="room-box">
+          <span style="font-size: 12px; color: var(--muted);">CÓDIGO DA RODADA</span>
+          <div class="room-code" id="generated-code">000000</div>
+          <span style="font-size: 12px; color: var(--muted);">Fale este código em voz alta para o grupo</span>
+        </div>
+        <p style="font-size: 13px; margin-bottom: 0;">Agora cada jogador deve encostar o celular na sua ficha NFC e digitar o código acima.</p>
+      </div>
+    </div>
+
+    <!-- TELA 2: JOGADOR ENCOSTOU NA FICHA NFC (?ficha=X) -->
+    <div id="view-player" class="hidden">
+      <span class="badge" id="token-label">FICHA #1</span>
+      <h1>Qual é o código da sala?</h1>
+      <p>Digite o código gerado pelo organizador para revelar seu papel secreto desta rodada.</p>
+
+      <div class="field">
+        <input type="tel" id="input-code" maxlength="6" placeholder="Ex: 064821" autocomplete="off" />
+      </div>
+
+      <button class="btn-primary" onclick="revealRole()">Ver Meu Papel</button>
+      <button class="btn-secondary" onclick="switchToHost()">Sou o organizador (Criar Sala)</button>
+    </div>
+
+    <!-- TELA 3: PAPEL REVELADO -->
+    <div id="view-role" class="hidden">
+      <span class="badge" id="role-token-badge">FICHA #1 • SALA 000000</span>
+
+      <div id="role-card" class="role-card">
+        <span class="role-icon" id="role-icon">🕵️</span>
+        <div class="role-title" id="role-title">PAPEL</div>
+        <p class="role-desc" id="role-desc">Descrição do objetivo.</p>
+      </div>
+
+      <button class="btn-primary" id="toggle-hide-btn" onclick="togglePrivacy()">Ocultar Tela (Privacidade)</button>
+      <button class="btn-secondary" onclick="nextRoundPrompt()">Próxima Rodada (Novo Código)</button>
+    </div>
+  </div>
+
+  <script>
+    // Lê o número da ficha gravado na URL da tag NFC (ex: ?ficha=1)
+    const params = new URLSearchParams(window.location.search);
+    const tokenNumber = parseInt(params.get("ficha"), 10);
+
+    let currentRoleData = null;
+    let isHidden = false;
+
+    // Inicialização da tela
+    window.addEventListener("DOMContentLoaded", () => {
+      if (tokenNumber && tokenNumber >= 1 && tokenNumber <= 20) {
+        document.getElementById("view-host").classList.add("hidden");
+        document.getElementById("view-player").classList.remove("hidden");
+        document.getElementById("token-label").textContent = `FICHA #${tokenNumber}`;
+
+        // Recupera o último código digitado no navegador para agilizar
+        const savedCode = localStorage.getItem("last_room_code");
+        if (savedCode) {
+          document.getElementById("input-code").value = savedCode;
+        }
+      }
+    });
+
+    function switchToHost() {
+      document.getElementById("view-player").classList.add("hidden");
+      document.getElementById("view-role").classList.add("hidden");
+      document.getElementById("view-host").classList.remove("hidden");
+    }
+
+    function nextRoundPrompt() {
+      document.getElementById("view-role").classList.add("hidden");
+      document.getElementById("view-player").classList.remove("hidden");
+      document.getElementById("input-code").value = "";
+      document.getElementById("input-code").focus();
+    }
+
+    // Gera um código de 6 dígitos:
+    // Primeiros 2 dígitos = número de jogadores (ex: 06)
+    // Últimos 4 dígitos = semente aleatória da partida (ex: 4821)
+    function createRoom() {
+      const count = parseInt(document.getElementById("player-count").value, 10);
+      const countStr = String(count).padStart(2, "0");
+      const seed = Math.floor(1000 + Math.random() * 9000);
+      const fullCode = `${countStr}${seed}`;
+
+      document.getElementById("generated-code").textContent = fullCode;
+      document.getElementById("room-result").classList.remove("hidden");
+      localStorage.setItem("last_room_code", fullCode);
+    }
+
+    // Gerador pseudo-aleatório determinístico (todos os celulares calculam o mesmo embaralhamento)
+    function seededRandom(seed) {
+      let x = Math.sin(seed) * 10000;
+      return x - Math.floor(x);
+    }
+
+    function getDeckForRoom(totalPlayers, seed) {
+      const roles = ["ASSASSINO", "XERIFE"];
+      for (let i = 2; i < totalPlayers; i++) {
+        roles.push("INOCENTE");
+      }
+
+      // Embaralhamento Fisher-Yates com a semente da sala
+      let currentSeed = seed;
+      for (let i = roles.length - 1; i > 0; i--) {
+        currentSeed++;
+        const j = Math.floor(seededRandom(currentSeed) * (i + 1));
+        [roles[i], roles[j]] = [roles[j], roles[i]];
+      }
+      return roles;
+    }
+
+    function revealRole() {
+      const code = document.getElementById("input-code").value.trim();
+
+      if (!/^\d{6}$/.test(code)) {
+        alert("Digite o código completo de 6 números gerado pelo organizador.");
+        return;
+      }
+
+      const totalPlayers = parseInt(code.substring(0, 2), 10);
+      const seed = parseInt(code.substring(2, 6), 10);
+
+      if (totalPlayers < 3 || totalPlayers > 20) {
+        alert("Código de sala inválido.");
+        return;
+      }
+
+      if (tokenNumber > totalPlayers) {
+        alert(`Esta partida foi criada para ${totalPlayers} jogadores (Fichas 1 a ${totalPlayers}). Use uma ficha dentro desse intervalo.`);
+        return;
+      }
+
+      localStorage.setItem("last_room_code", code);
+
+      const deck = getDeckForRoom(totalPlayers, seed);
+      const assignedRole = deck[tokenNumber - 1];
+
+      const roleMap = {
+        ASSASSINO: {
+          icon: "🔪",
+          title: "Assassino",
+          desc: "Elimine os inocentes discretamente sem que o Xerife descubra quem você é.",
+          cssClass: "role-assassin"
+        },
+        XERIFE: {
+          icon: "⭐",
+          title: "Xerife",
+          desc: "Descubra e elimine o Assassino. Cuidado: se eliminar um Inocente, você perde!",
+          cssClass: "role-sheriff"
+        },
+        INOCENTE: {
+          icon: "🛡️",
+          title: "Inocente",
+          desc: "Sobreviva, observe os movimentos suspeitos e ajude o Xerife a identificar o Assassino.",
+          cssClass: "role-innocent"
+        }
+      };
+
+      currentRoleData = roleMap[assignedRole];
+      isHidden = false;
+
+      document.getElementById("role-token-badge").textContent = `FICHA #${tokenNumber} • SALA ${code}`;
+      renderRoleCard();
+
+      document.getElementById("view-player").classList.add("hidden");
+      document.getElementById("view-role").classList.remove("hidden");
+    }
+
+    function renderRoleCard() {
+      const card = document.getElementById("role-card");
+      const icon = document.getElementById("role-icon");
+      const title = document.getElementById("role-title");
+      const desc = document.getElementById("role-desc");
+      const btn = document.getElementById("toggle-hide-btn");
+
+      card.className = "role-card";
+
+      if (isHidden) {
+        card.classList.add("hidden-role");
+        icon.textContent = "🙈";
+        title.textContent = "PAPEL OCULTO";
+        title.style.color = "#94a3b8";
+        desc.textContent = "Toque no botão abaixo se precisar conferir seu papel novamente.";
+        btn.textContent = "Mostrar Meu Papel";
+      } else {
+        card.classList.add(currentRoleData.cssClass);
+        icon.textContent = currentRoleData.icon;
+        title.textContent = currentRoleData.title;
+        title.style.color = "";
+        desc.textContent = currentRoleData.desc;
+        btn.textContent = "Ocultar Tela (Privacidade)";
+      }
+    }
+
+    function togglePrivacy() {
+      isHidden = !isHidden;
+      renderRoleCard();
+    }
+  </script>
+</body>
+</html>
